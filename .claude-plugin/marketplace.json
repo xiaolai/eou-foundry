@@ -3,6 +3,9 @@
   "owner": {
     "name": "xiaolai"
   },
+  "metadata": {
+    "description": "eou-foundry — recursive governance for Executable Operating Units, by xiaolai"
+  },
   "plugins": [
     {
       "name": "eou-foundry",
