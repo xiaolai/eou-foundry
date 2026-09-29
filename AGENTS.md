@@ -76,7 +76,7 @@ Never reference these as "ecp.schema.v2" or any other alias — use the exact fi
 
 The following actions are forbidden regardless of user instruction:
 
-- Do not modify `CLAUDE.md` or `GEMINI.md` directly — both import `AGENTS.md`.
+- Do not add a `CLAUDE.md`, and do not modify `GEMINI.md` directly — Claude Code reads `AGENTS.md` natively and `GEMINI.md` only imports it.
 - Do not update vocabulary in only one layer — all six layers (schema, validator, skills, codex/skills, rules, templates) must be updated together.
 - Do not reference schema files by aliases (e.g., `ecp.schema.v2`) — always use the exact filename from the Schema reference section.
 - Do not apply any refactor option, ECP, or lifecycle transition without a human-approved ECP on record.
@@ -100,8 +100,8 @@ A violation of these constraints is observable when any of the following occurs:
 
 **Always write new instructions, rules, and memory to `AGENTS.md` only.**
 
-Never modify `CLAUDE.md` or `GEMINI.md` directly — they only import `AGENTS.md`.
-This keeps Claude Code, Codex CLI, and Gemini CLI on the same context.
+Never modify `GEMINI.md` directly — it only imports `AGENTS.md`. There is no `CLAUDE.md`:
+Claude Code 2.1.277+ reads `AGENTS.md` natively. This keeps Claude Code, Codex CLI, and Gemini CLI on the same context.
 
 ## Project Structure
 
