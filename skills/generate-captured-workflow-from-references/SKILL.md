@@ -1,17 +1,6 @@
 ---
 name: generate-captured-workflow-from-references
-description: |
-  Synthesize a Stage 0 captured_workflow (D2.4 step 1–5 outputs + per-app constitutional `domain_values` layer) from a user goal, structured 5-role reference set, and explicit constraints. For users entering an unfamiliar craft domain who cannot articulate a workflow unaided, and for any user who needs the constitutional layer made explicit before downstream EOU generation begins.
-  <example>
-  Context: A user wants to open a small seasonal restaurant but has never run one.
-  user: "$generate-captured-workflow-from-references cooking — goal: small seasonal restaurant; references at refs/cooking.yml"
-  assistant: "I'll load the goal and references, validate that all 5 role slots are filled with ≥1 user-contributed reference each, deconstruct the references for hidden judgments, failure modes, decision boundaries, and surface a 3–8 priority-ordered domain_values block. The output is a captured_workflow.yml that $generate-eou-candidates can consume."
-  </example>
-  <example>
-  Context: An expert filmmaker wants to make their constitutional layer explicit before generating EOUs for a video-production app.
-  user: "$generate-captured-workflow-from-references — video"
-  assistant: "Stage 0 is useful even for domain experts. I'll surface your domain_values as a contested-form, priority-ordered block, require ≥1 user-contributed reference per role slot (V2 anti-abdication enforcement), and produce a captured_workflow at lifecycle_stage candidate. The captured_workflow stays at candidate permanently per the schema; it feeds downstream skills but never claims active status."
-  </example>
+description: Synthesize a Stage 0 captured_workflow (D2.4 step 1–5 outputs + per-app constitutional `domain_values` layer) from a user goal, structured 5-role reference set, and explicit constraints. For users entering an unfamiliar craft domain who cannot articulate a workflow unaided, and for any user who needs the constitutional layer made explicit before downstream EOU generation begins.
 argument-hint: APP_OR_DOMAIN_NAME [--refs PATH]
 arguments:
   - app
@@ -51,10 +40,10 @@ One sentence — synthesize the inputs that D2.4 step 6 (`$generate-eou-candidat
 
 ## Required reading
 
-1. `schemas/captured-workflow.schema.yml`
-2. `dev-docs/06-values-over-rules.md`
-3. `dev-docs/08-stage-0-design.md`
-4. `engine/meta-eous/generate-captured-workflow-from-references.yml`
+1. `${CLAUDE_PLUGIN_ROOT}/schemas/captured-workflow.schema.yml`
+2. `${CLAUDE_PLUGIN_ROOT}/dev-docs/06-values-over-rules.md`
+3. `${CLAUDE_PLUGIN_ROOT}/dev-docs/08-stage-0-design.md`
+4. `${CLAUDE_PLUGIN_ROOT}/engine/meta-eous/generate-captured-workflow-from-references.yml`
 
 ## Stop conditions
 
@@ -156,3 +145,16 @@ This skill contains zero domain assertions. The procedure above works for cookin
 **Pipeline:** `user goal + references → generate-captured-workflow-from-references → captured_workflow → generate-eou-candidates → audit-candidate-eou-set → human review → eou-specify → eou-audit`
 
 **Optionality:** Stage 0 is OPTIONAL. Apps without a captured_workflow use `$generate-eou-candidates` directly with workflow prose, exactly as before.
+
+## Examples
+
+<example>
+Context: A user wants to open a small seasonal restaurant but has never run one.
+user: "$generate-captured-workflow-from-references cooking — goal: small seasonal restaurant; references at refs/cooking.yml"
+assistant: "I'll load the goal and references, validate that all 5 role slots are filled with ≥1 user-contributed reference each, deconstruct the references for hidden judgments, failure modes, decision boundaries, and surface a 3–8 priority-ordered domain_values block. The output is a captured_workflow.yml that $generate-eou-candidates can consume."
+</example>
+<example>
+Context: An expert filmmaker wants to make their constitutional layer explicit before generating EOUs for a video-production app.
+user: "$generate-captured-workflow-from-references — video"
+assistant: "Stage 0 is useful even for domain experts. I'll surface your domain_values as a contested-form, priority-ordered block, require ≥1 user-contributed reference per role slot (V2 anti-abdication enforcement), and produce a captured_workflow at lifecycle_stage candidate. The captured_workflow stays at candidate permanently per the schema; it feeds downstream skills but never claims active status."
+</example>

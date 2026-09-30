@@ -22,7 +22,7 @@ Halt and report before drafting the ECP if:
 ## Procedure
 
 1. Read `$target` to extract the diagnosed failure or refactor option.
-2. Identify the failure class (F1–F12 from `foundry/failure-taxonomy.yml`) driving the change.
+2. Identify the failure class (F1–F12, defined in `engine/failure-taxonomy.yml`) driving the change. If the app has `foundry/overrides/failure-taxonomy.yml`, apply it on top.
 3. Determine the smallest change that addresses the root cause without constitutional violation.
 4. Draft the ECP with all required fields (see structure below).
 5. Confirm `approval.status` is `proposed` — never set it higher.

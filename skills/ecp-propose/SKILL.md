@@ -1,17 +1,6 @@
 ---
 name: ecp-propose
-description: |
-  Create a formal EOU Change Proposal from a diagnosed failure or refactor option, capturing simulation, regression case, audit, and approval requirements per rule 92.
-  <example>
-  Context: $eou-diagnose has produced a diagnosis recommending a change. Owner wants to convert it into an actionable ECP.
-  user: "$ecp-propose foundry/audits/incidents/inc-0042.diagnosis.yml"
-  assistant: "I'll read the diagnosis, target_eou, and proposed change; draft an ECP under foundry/self-evolution/ecp/proposed/ with simulation, regression case, audit, and approval blocks. Status starts at proposed."
-  </example>
-  <example>
-  Context: User wants an ECP for a refactor option produced by $eou-refactor.
-  user: "$ecp-propose ./refactor-options/ro-split-audit-eou.yml"
-  assistant: "I'll draft the ECP. If the target requires a constitution change, I'll stop and direct you to the constitutional ECP process instead."
-  </example>
+description: Create a formal EOU Change Proposal from a diagnosed failure or refactor option, capturing simulation, regression case, audit, and approval requirements per rule 92.
 argument-hint: DIAGNOSIS_OR_REFACTOR_PATH
 arguments:
   - target
@@ -31,7 +20,7 @@ Create a formal EOU Change Proposal (ECP) from `$target`.
 
 ## Required reading
 
-1. `schemas/ecp.schema.yml` — field types and constraints
+1. `${CLAUDE_PLUGIN_ROOT}/schemas/ecp.schema.yml` — field types and constraints
 2. `foundry/constitution.yml` — invariants the ECP must not violate
 
 ## Stop conditions
@@ -44,7 +33,7 @@ Halt and report before drafting the ECP if:
 ## Procedure
 
 1. Read `$target` to extract the diagnosed failure or refactor option.
-2. Identify the failure class (F1–F12 from `foundry/failure-taxonomy.yml`) driving the change.
+2. Identify the failure class (F1–F12, defined in `${CLAUDE_PLUGIN_ROOT}/engine/failure-taxonomy.yml`) driving the change. If the app has `foundry/overrides/failure-taxonomy.yml`, apply it on top.
 3. Determine the smallest change that addresses the root cause without constitutional violation.
 4. Draft the ECP with all required fields (see structure below).
 5. Confirm `approval.status` is `proposed` — never set it higher.
@@ -55,14 +44,14 @@ Halt and report before drafting the ECP if:
 
 | Artifact | Path | Format |
 |---|---|---|
-| ECP proposal | `foundry/self-evolution/ecp/proposed/{target_eou}-ecp-{YYYYMMDD}.yml` | YAML, conforming to `schemas/ecp.schema.yml`. `approval.status` MUST be `proposed`. |
-| Run trace | `foundry/runs/{eou_id}/{run_id}.yml` | YAML per `schemas/run-trace.schema.yml`. Records inputs read, failure class identified, and the ECP path written. |
+| ECP proposal | `foundry/self-evolution/ecp/proposed/{target_eou}-ecp-{YYYYMMDD}.yml` | YAML, conforming to `${CLAUDE_PLUGIN_ROOT}/schemas/ecp.schema.yml`. `approval.status` MUST be `proposed`. |
+| Run trace | `foundry/runs/{eou_id}/{run_id}.yml` | YAML per `${CLAUDE_PLUGIN_ROOT}/schemas/run-trace.schema.yml`. Records inputs read, failure class identified, and the ECP path written. |
 
 This skill produces these two artifacts and nothing else. It does not mutate the target EOU, the registry, the constitution, or any approved/implemented ECP.
 
 ## Required ECP fields
 
-Field names match `schemas/ecp.schema.yml`. Do not use the old names (`eou_id`, `observed_problem`, `simulation_status`, `required_tests`).
+Field names match `${CLAUDE_PLUGIN_ROOT}/schemas/ecp.schema.yml`. Do not use the old names (`eou_id`, `observed_problem`, `simulation_status`, `required_tests`).
 
 ```
 id:                   # ecp-{target_eou}-{YYYYMMDD}
@@ -98,3 +87,16 @@ rollback_considerations: # How to revert if the change degrades outcomes (supple
 **Related:** `$eou-diagnose` (sibling — produces the input), `$eou-refactor` (sibling — alternate input source), `$eou-audit` (downstream consumer when ECP is audited).
 
 **Pipeline:** `eou-diagnose | eou-refactor → ecp-propose → simulate → audit → human approval → implement`
+
+## Examples
+
+<example>
+Context: $eou-diagnose has produced a diagnosis recommending a change. Owner wants to convert it into an actionable ECP.
+user: "$ecp-propose foundry/audits/incidents/inc-0042.diagnosis.yml"
+assistant: "I'll read the diagnosis, target_eou, and proposed change; draft an ECP under foundry/self-evolution/ecp/proposed/ with simulation, regression case, audit, and approval blocks. Status starts at proposed."
+</example>
+<example>
+Context: User wants an ECP for a refactor option produced by $eou-refactor.
+user: "$ecp-propose ./refactor-options/ro-split-audit-eou.yml"
+assistant: "I'll draft the ECP. If the target requires a constitution change, I'll stop and direct you to the constitutional ECP process instead."
+</example>

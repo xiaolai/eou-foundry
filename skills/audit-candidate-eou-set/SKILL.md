@@ -1,17 +1,6 @@
 ---
 name: audit-candidate-eou-set
-description: |
-  Audit a generated candidate EOU set for boundary quality, minimality, overlap, authority, operational value, and governance risk before any candidate advances to specification.
-  <example>
-  Context: A generation run has just produced a candidate set; the owner wants to know which candidates survive audit before promotion.
-  user: "$audit-candidate-eou-set foundry/self-evolution/candidate-sets/cs-generate-eou-candidates-20260520-1430.yml"
-  assistant: "I'll run the eight tests (boundary, non-overlap, minimality, authority, operational value, counter-generation, set composition, high-stakes) and write the audit report under foundry/audits/candidate-set-audits/."
-  </example>
-  <example>
-  Context: User wants to audit a candidate set that contains a generating EOU without a corresponding audit path.
-  user: "$audit-candidate-eou-set ./my-candidates.yml"
-  assistant: "I'll audit. Heads-up that if any candidate has authority_level approve/publish or proposes weakening validators, I'll escalate to FAIL regardless of other test outcomes."
-  </example>
+description: Audit a generated candidate EOU set for boundary quality, minimality, overlap, authority, operational value, and governance risk before any candidate advances to specification.
 argument-hint: CANDIDATE_SET_PATH
 arguments:
   - path
@@ -27,15 +16,15 @@ Audit `$path` (a candidate-set artifact under `foundry/self-evolution/candidate-
 
 ## Inputs
 
-- `$path` (required) — path to a candidate-set file at `foundry/self-evolution/candidate-sets/cs-{generating_eou}-{YYYYMMDD}-{hhmm}.yml`, produced by `$generate-eou-candidates`. Schema: `schemas/candidate-set.schema.yml` (ECP-0013).
+- `$path` (required) — path to a candidate-set file at `foundry/self-evolution/candidate-sets/cs-{generating_eou}-{YYYYMMDD}-{hhmm}.yml`, produced by `$generate-eou-candidates`. Schema: `${CLAUDE_PLUGIN_ROOT}/schemas/candidate-set.schema.yml` (ECP-0013).
 - `captured_workflow` (optional, ECP-0017 / Rule 96) — when `foundry/captured-workflows/cw-{app_id}.yml` exists with all four `human_approval` gates populated, load it. The Set Value Coverage Test runs against its `domain_values` block.
 
 ## Required reading
 
 1. `foundry/constitution.yml`
 2. `foundry/registry.yml`
-3. `foundry/governance.yml`
-4. `foundry/meta-eous/audit-candidate-eou-set.yml`
+3. `${CLAUDE_PLUGIN_ROOT}/engine/governance.yml` (plus the app's `foundry/overrides/governance.yml`, if present)
+4. `${CLAUDE_PLUGIN_ROOT}/engine/meta-eous/audit-candidate-eou-set.yml`
 
 ## Stop conditions
 
@@ -143,3 +132,16 @@ required_revisions_before_specification:
 **Related:** `$eou-audit` (audits an EOU spec, not a candidate set); `$foundry-audit` (audits the whole Foundry, not one set).
 
 **Pipeline:** `generate-eou-candidates → audit-candidate-eou-set → human review → eou-specify`
+
+## Examples
+
+<example>
+Context: A generation run has just produced a candidate set; the owner wants to know which candidates survive audit before promotion.
+user: "$audit-candidate-eou-set foundry/self-evolution/candidate-sets/cs-generate-eou-candidates-20260520-1430.yml"
+assistant: "I'll run the eight tests (boundary, non-overlap, minimality, authority, operational value, counter-generation, set composition, high-stakes) and write the audit report under foundry/audits/candidate-set-audits/."
+</example>
+<example>
+Context: User wants to audit a candidate set that contains a generating EOU without a corresponding audit path.
+user: "$audit-candidate-eou-set ./my-candidates.yml"
+assistant: "I'll audit. Heads-up that if any candidate has authority_level approve/publish or proposes weakening validators, I'll escalate to FAIL regardless of other test outcomes."
+</example>

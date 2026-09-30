@@ -15,8 +15,8 @@ If `foundry/captured-workflows/cw-{app_id}.yml` exists with all four `human_appr
 
 1. `foundry/constitution.yml`
 2. `foundry/registry.yml`
-3. `foundry/governance.yml`
-4. `foundry/meta-eous/audit-candidate-eou-set.yml`
+3. `engine/governance.yml` (plus the app's `foundry/overrides/governance.yml`, if present)
+4. `engine/meta-eous/audit-candidate-eou-set.yml`
 
 ## Stop conditions
 

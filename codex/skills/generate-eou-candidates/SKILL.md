@@ -17,8 +17,8 @@ Generate candidate EOUs from `$workflow`.
 
 1. `foundry/constitution.yml`
 2. `foundry/registry.yml`
-3. `foundry/failure-taxonomy.yml`
-4. `foundry/meta-eous/generate-eou-candidates.yml`
+3. `engine/failure-taxonomy.yml` (plus the app's `foundry/overrides/failure-taxonomy.yml`, if present)
+4. `engine/meta-eous/generate-eou-candidates.yml`
 5. `schemas/eou.schema.yml`
 
 ## Stop conditions

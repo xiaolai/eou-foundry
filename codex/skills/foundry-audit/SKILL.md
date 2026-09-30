@@ -11,7 +11,7 @@ Audit the whole Foundry. Read all governance files first, then execute each chec
 
 1. `foundry/constitution.yml` — top-level invariants
 2. `foundry/registry.yml` — current EOU registration and lifecycle stages
-3. `foundry/governance.yml` — approval authority and promotion rules
+3. `engine/governance.yml` (plus the app's `foundry/overrides/governance.yml`, if present) — approval authority and promotion rules
 4. `schemas/*.schema.yml` — all schema files (authority for valid field names and values)
 5. `foundry/eous/*.yml` — all standard EOU specs
 6. `foundry/meta-eous/*.yml` — all meta/generating EOU specs
@@ -47,7 +47,7 @@ Any EOU spec that changed `authority_level`, `blast_radius.forbidden_scope`, or 
 For each active EOU: at least one regression fixture must exist in `foundry/self-evolution/regression/cases/`. Flag EOUs with zero regression coverage.
 
 ### 8. Authority and blast radius
-For each EOU: `authority_level` must match `blast_radius.allowed_scope`. An EOU with `authority_level: write_candidate` or lower must not have `allowed_scope` containing any of: `foundry/constitution.yml`, `foundry/governance.yml`, `foundry/registry.yml`, `foundry/self-evolution/ecp/implemented/`, `schemas/`. Flag any mismatch between authority level and the governance files in the allowed scope.
+For each EOU: `authority_level` must match `blast_radius.allowed_scope`. An EOU with `authority_level: write_candidate` or lower must not have `allowed_scope` containing any of: `foundry/constitution.yml`, `engine/governance.yml` (plus the app's `foundry/overrides/governance.yml`, if present), `foundry/registry.yml`, `foundry/self-evolution/ecp/implemented/`, `schemas/`. Flag any mismatch between authority level and the governance files in the allowed scope.
 
 ### 9. High-risk escalation
 For each EOU with `risk_level: high` or `critical`: `escalation.require_human_when` must be non-empty and `responsibility.approver` must be a named human role (not "Claude" or "script"). Flag violations.

@@ -1,17 +1,6 @@
 ---
 name: audit-judgment
-description: |
-  Audit value_invocations in run traces for EOUs with classification.judgment_authorized:true. Verifies invocations against the captured_workflow's declared priority (no F15), checks for drift over multiple runs (no F16), detects hallucinated value ids (no F17), catches silent decisions on contested cases (F14), and runs counterfactual-swap audit as the V1 anti-theater defense.
-  <example>
-  Context: An EOU with judgment_authorized:true has accumulated several run traces with value_invocations. The owner wants to verify the invocations are load-bearing, not citation theater.
-  user: "$audit-judgment compose-dish"
-  assistant: "I'll load compose-dish.yml, its app's captured_workflow, and the run traces under foundry/runs/compose-dish/. I'll check each value_invocation entry against F14-F17, then run counterfactual-swap audit on up to 5 sampled invocations. Verdict report goes to foundry/audits/judgment-audits/compose-dish.judgment-audit.yml."
-  </example>
-  <example>
-  Context: An EOU with judgment_authorized:false is passed to audit-judgment.
-  user: "$audit-judgment plate-a-dish"
-  assistant: "plate-a-dish has judgment_authorized:false (or absent). Rule 97 does not apply; the audit-judgment layer is N/A for non-agentic EOUs. I'll emit the 'rule does not apply' status and return without running checks."
-  </example>
+description: Audit value_invocations in run traces for EOUs with classification.judgment_authorized:true. Verifies invocations against the captured_workflow's declared priority (no F15), checks for drift over multiple runs (no F16), detects hallucinated value ids (no F17), catches silent decisions on contested cases (F14), and runs counterfactual-swap audit as the V1 anti-theater defense.
 argument-hint: TARGET_EOU_ID_OR_PATH
 arguments:
   - target
@@ -39,11 +28,11 @@ Performs the fourth audit layer per D4.1 (post-ECP-0019). Audits agentic-judgmen
 
 1. `target_eou_spec` (the EOU under audit)
 2. `foundry/captured-workflows/` (find the approved captured_workflow for the app)
-3. `rules/97-value-invocation.md`
-4. `engine/failure-taxonomy.yml` (F14–F17 definitions)
-5. `engine/maturity-model.yml` (judgment_maturity J0–J4 axis)
-6. `schemas/run-trace.schema.yml` (value_invocations entry shape)
-7. `engine/meta-eous/audit-judgment.yml`
+3. `${CLAUDE_PLUGIN_ROOT}/rules/97-value-invocation.md`
+4. `${CLAUDE_PLUGIN_ROOT}/engine/failure-taxonomy.yml` (F14–F17 definitions)
+5. `${CLAUDE_PLUGIN_ROOT}/engine/maturity-model.yml` (judgment_maturity J0–J4 axis)
+6. `${CLAUDE_PLUGIN_ROOT}/schemas/run-trace.schema.yml` (value_invocations entry shape)
+7. `${CLAUDE_PLUGIN_ROOT}/engine/meta-eous/audit-judgment.yml`
 
 ## Stop conditions
 
@@ -148,3 +137,16 @@ Record the audit run trace at `foundry/runs/audit-judgment/{run_id}.yml` per ECP
 **Pipeline:** `EOU at judgment_authorized:true → accumulates value_invocations in run traces → audit-judgment audits invocations and runs counterfactual-swap → judgment-audit report → $eou-promote for judgment_maturity promotion`
 
 **Rule 96 vs Rule 97:** Rule 96 governs **static spec discipline** (specs must cite domain_values in `success_criteria.must_pass`). Rule 97 governs **runtime invocation discipline** (runs must invoke values for contested cases; invocations must respect priority; counterfactual-swap must produce changes). `$eou-audit` enforces Rule 96; `$audit-judgment` enforces Rule 97.
+
+## Examples
+
+<example>
+Context: An EOU with judgment_authorized:true has accumulated 3 or more run traces with value_invocations. The owner wants to verify the invocations are load-bearing, not citation theater.
+user: "$audit-judgment compose-dish"
+assistant: "I'll load compose-dish.yml, its app's captured_workflow, and the run traces under foundry/runs/compose-dish/. I'll check each value_invocation entry against F14-F17, then run counterfactual-swap audit on up to 5 sampled invocations. Verdict report goes to foundry/audits/judgment-audits/compose-dish.judgment-audit.yml."
+</example>
+<example>
+Context: An EOU with judgment_authorized:false is passed to audit-judgment.
+user: "$audit-judgment plate-a-dish"
+assistant: "plate-a-dish has judgment_authorized:false (or absent). Rule 97 does not apply; the audit-judgment layer is N/A for non-agentic EOUs. I'll emit the 'rule does not apply' status and return without running checks."
+</example>

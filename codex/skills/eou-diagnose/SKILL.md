@@ -9,7 +9,7 @@ Diagnose the failure described in `$target` and recommend the minimum repair pat
 
 ## Required reading
 
-1. `foundry/failure-taxonomy.yml` — F1–F12 class definitions and repair heuristics
+1. `engine/failure-taxonomy.yml` (plus the app's `foundry/overrides/failure-taxonomy.yml`, if present) — F1–F12 class definitions and repair heuristics
 2. `foundry/constitution.yml` — invariants that constrain repair options
 3. `schemas/incident.schema.yml` — validate the input incident report against this schema if it is a structured YAML file
 
@@ -18,7 +18,7 @@ Diagnose the failure described in `$target` and recommend the minimum repair pat
 Halt and request clarification if:
 - `$target` does not identify an EOU ID and one cannot be inferred from the content.
 - The incident report contains no observable failure symptom — only a conclusion or label.
-- `foundry/failure-taxonomy.yml` does not exist — failure classification cannot proceed without it.
+- `engine/failure-taxonomy.yml` (plus the app's `foundry/overrides/failure-taxonomy.yml`, if present) does not exist — failure classification cannot proceed without it.
 
 ## Procedure
 

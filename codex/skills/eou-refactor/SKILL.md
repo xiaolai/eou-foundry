@@ -13,9 +13,9 @@ Generate candidate refactor options for `$target`. Do not apply any change.
 
 ## Required reading
 
-1. `foundry/refactoring-patterns.yml` — canonical refactor types (split, merge, scope-reduction, authority-downgrade, step-extraction, validator-addition, stop-condition-injection, responsibility-separation)
+1. `engine/refactoring-patterns.yml` (plus the app's `foundry/overrides/refactoring-patterns.yml`, if present) — canonical refactor types (split, merge, scope-reduction, authority-downgrade, step-extraction, validator-addition, stop-condition-injection, responsibility-separation)
 2. `foundry/constitution.yml` — invariants that constrain any proposed change
-3. `foundry/governance.yml` — authority boundaries and lifecycle-gate rules; required because refactor options can touch authority_level and blast_radius
+3. `engine/governance.yml` (plus the app's `foundry/overrides/governance.yml`, if present) — authority boundaries and lifecycle-gate rules; required because refactor options can touch authority_level and blast_radius
 4. The source EOU spec (infer path from `$target` if an audit path is given)
 
 ## Stop conditions
@@ -29,7 +29,7 @@ Halt and report before generating options if:
 
 1. Read `$target` (EOU ID or audit report). If it is an audit report, extract the EOU ID and load the corresponding spec.
 2. Identify the structural problems: scope creep, authority inflation, weak validation, missing stop conditions, unbounded steps, ambiguous responsibility, missing trace preservation, blast-radius overreach, and circular EOU dependencies.
-3. For each structural problem, generate one or more refactor options using the patterns in `foundry/refactoring-patterns.yml`.
+3. For each structural problem, generate one or more refactor options using the patterns in `engine/refactoring-patterns.yml`.
 4. Include a "no change" baseline option with its trade-offs stated.
 5. Rank options by: smallest blast radius, then lowest authority required, then easiest rollback.
 6. For each option that touches authority, approval, or constitutional invariants: mark `requires_ecp: true`.

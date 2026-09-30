@@ -15,7 +15,7 @@ Convert or repair `$candidate` into a formal EOU spec.
 
 1. `schemas/eou.schema.yml` — required fields, types, and allowed values
 2. `foundry/constitution.yml` — governance invariants the spec must satisfy
-3. `foundry/governance.yml` — authority-level definitions and lifecycle rules
+3. `engine/governance.yml` (plus the app's `foundry/overrides/governance.yml`, if present) — authority-level definitions and lifecycle rules
 
 ## Stop conditions
 

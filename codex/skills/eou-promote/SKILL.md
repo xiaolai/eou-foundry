@@ -18,9 +18,9 @@ and retirement via `retire` after approving this recommendation.
 
 ## Required reading
 
-1. `foundry/maturity-model.yml` — promotion gate requirements per lifecycle stage
+1. `engine/maturity-model.yml` (plus the app's `foundry/overrides/maturity-model.yml`, if present) — promotion gate requirements per lifecycle stage
 2. `foundry/registry.yml` — current registration status and lifecycle stage
-3. `foundry/governance.yml` — approval authority for lifecycle transitions
+3. `engine/governance.yml` (plus the app's `foundry/overrides/governance.yml`, if present) — approval authority for lifecycle transitions
 
 ## Also read (to evaluate evidence)
 
@@ -47,7 +47,7 @@ and retirement via `retire` after approving this recommendation.
 Halt and report before proceeding if:
 - `$eou_id` does not resolve to a spec file in `foundry/eous/` or `foundry/meta-eous/`.
 - `$eou_id` is not present in `foundry/registry.yml`.
-- `foundry/maturity-model.yml` does not exist — gate requirements cannot be evaluated without it.
+- `engine/maturity-model.yml` does not exist — gate requirements cannot be evaluated without it.
 - No target transition is specified and the current lifecycle stage has no obvious next step.
 
 ## Procedure

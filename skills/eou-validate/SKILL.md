@@ -1,17 +1,6 @@
 ---
 name: eou-validate
-description: |
-  Validate the structural integrity of Foundry schemas, registry entries, EOU specs, generating-EOU envelopes, and recursive-governance constraints. Produces a validation report; does not repair found violations (that is the job of $eou-specify in repair mode or $eou-refactor).
-  <example>
-  Context: Owner wants to know if the foundry tree passes structural validation before opening a PR.
-  user: "$eou-validate"
-  assistant: "I'll run scripts/validate_foundry.py and parse the output into a categorized validation report under foundry/audits/validation/. Failures are listed but not auto-repaired."
-  </example>
-  <example>
-  Context: After a schema change, owner wants to confirm no specs drifted.
-  user: "$eou-validate --strict-no-legacy"
-  assistant: "I'll run validation with legacy engine copies treated as errors (not warnings). Useful pre-release to catch lingering pre-v0.5.0 layout."
-  </example>
+description: Validate the structural integrity of Foundry schemas, registry entries, EOU specs, generating-EOU envelopes, and recursive-governance constraints. Produces a validation report; does not repair found violations (that is the job of $eou-specify in repair mode or $eou-refactor).
 allowed-tools:
   - Read
   - Write
@@ -25,15 +14,15 @@ Validate the structural integrity of the EOU Foundry at `foundry/`.
 
 ## Required reading (load in order)
 
-1. `schemas/eou.schema.yml` — the authoritative EOU spec schema
-2. `schemas/ecp.schema.yml` — the authoritative ECP schema
+1. `${CLAUDE_PLUGIN_ROOT}/schemas/eou.schema.yml` — the authoritative EOU spec schema
+2. `${CLAUDE_PLUGIN_ROOT}/schemas/ecp.schema.yml` — the authoritative ECP schema
 3. `foundry/constitution.yml`
 4. `foundry/registry.yml`
 
 ## Stop conditions
 
 Stop and record a `critical` finding if:
-- Any schema file in `schemas/*.schema.yml` is absent — validation cannot proceed without schemas.
+- Any schema file in `${CLAUDE_PLUGIN_ROOT}/schemas/*.schema.yml` is absent — validation cannot proceed without schemas.
 - `foundry/` directory does not exist in the working directory.
 
 ## Validation checks
@@ -41,13 +30,13 @@ Stop and record a `critical` finding if:
 Run each check in order. Record every violation — do not stop at first failure.
 
 ### 1. Schema presence
-Verify all schema files in `schemas/*.schema.yml` exist. If any are absent, record a "schema file absent" critical finding and stop (cannot validate specs without schemas).
+Verify all schema files in `${CLAUDE_PLUGIN_ROOT}/schemas/*.schema.yml` exist. If any are absent, record a "schema file absent" critical finding and stop (cannot validate specs without schemas).
 
 ### 2. EOU spec completeness
 For each spec in `foundry/eous/` and `foundry/meta-eous/`:
-- Every field listed in `schemas/eou.schema.yml` `required_top_level` must be present.
+- Every field listed in `${CLAUDE_PLUGIN_ROOT}/schemas/eou.schema.yml` `required_top_level` must be present.
 - `classification` must include all six facets: `function`, `target_object`, `automation_mode`, `authority_level`, `risk_level`, `lifecycle_stage`.
-- All enum values must match schema allowed values (see `valid_*` lists in `schemas/eou.schema.yml`).
+- All enum values must match schema allowed values (see `valid_*` lists in `${CLAUDE_PLUGIN_ROOT}/schemas/eou.schema.yml`).
 - No placeholder strings: reject "target artifact", "What this EOU is meant to do", "Perform bounded operation".
 
 ### 3. Registry consistency
@@ -67,7 +56,7 @@ For each spec with `function: generate`:
 ## Run deterministic validator
 
 ```bash
-python3 scripts/validate_foundry.py
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate_foundry.py"
 ```
 
 Include the output in the validation report.
@@ -108,3 +97,16 @@ summary:
 **Related:** `$eou-audit` (sibling — judgment-heavy audit; this skill is mechanical/structural); `$foundry-audit` (sibling — system-wide, includes vocabulary and governance drift).
 
 **Pipeline:** `pre-release | pre-PR → eou-validate → (failures) eou-diagnose | eou-refactor`
+
+## Examples
+
+<example>
+Context: Owner wants to know if the foundry tree passes structural validation before opening a PR.
+user: "$eou-validate"
+assistant: "I'll run scripts/validate_foundry.py and parse the output into a categorized validation report under foundry/audits/validation/. Failures are listed but not auto-repaired."
+</example>
+<example>
+Context: After a schema change, owner wants to confirm no specs drifted.
+user: "$eou-validate --strict-no-legacy"
+assistant: "I'll run validation with legacy engine copies treated as errors (not warnings). Useful pre-release to catch lingering pre-v0.5.0 layout."
+</example>

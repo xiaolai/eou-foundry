@@ -1,17 +1,6 @@
 ---
 name: eou-specify
-description: |
-  Convert an approved candidate (from a candidate set) into a formal EOU spec at lifecycle_stage draft, populating all six classification facets, context manifest, execution steps, stop conditions, validation, failure modes, blast radius, and responsibility.
-  <example>
-  Context: A candidate has been accepted in audit-candidate-eou-set; owner wants to draft the formal spec.
-  user: "$eou-specify foundry/self-evolution/candidate-sets/cs-generate-eou-candidates-20260520-1430.yml#audit-step-coverage"
-  assistant: "I'll resolve the candidate id, draft a complete EOU spec at lifecycle_stage draft under foundry/eous/, and never set lifecycle_stage active (that requires approved ECP and human owner)."
-  </example>
-  <example>
-  Context: User wants to REPAIR an existing partial spec.
-  user: "$eou-specify foundry/eous/audit-step-coverage.yml --mode repair"
-  assistant: "In REPAIR mode I leave fields that already satisfy schema constraints alone and only fill empty or placeholder-containing fields."
-  </example>
+description: Convert an approved candidate (from a candidate set) into a formal EOU spec at lifecycle_stage draft, populating all six classification facets, context manifest, execution steps, stop conditions, validation, failure modes, blast radius, and responsibility.
 argument-hint: CANDIDATE_PATH_OR_ID
 arguments:
   - candidate
@@ -31,16 +20,16 @@ Convert or repair `$candidate` into a formal EOU spec.
 
 ## Required reading
 
-1. `schemas/eou.schema.yml` — required fields, types, and allowed values
+1. `${CLAUDE_PLUGIN_ROOT}/schemas/eou.schema.yml` — required fields, types, and allowed values
 2. `foundry/constitution.yml` — governance invariants the spec must satisfy
-3. `foundry/governance.yml` — authority-level definitions and lifecycle rules
+3. `${CLAUDE_PLUGIN_ROOT}/engine/governance.yml` (plus the app's `foundry/overrides/governance.yml`, if present) — authority-level definitions and lifecycle rules
 
 ## Stop conditions
 
 Halt and request clarification before proceeding if:
 - `$candidate` does not resolve to a readable file or cannot be interpreted as candidate data.
 - The candidate data does not contain enough information to write a concrete `purpose.statement` and `operating_hypothesis` — do not invent these.
-- `schemas/eou.schema.yml` does not exist — cannot validate field completeness without it.
+- `${CLAUDE_PLUGIN_ROOT}/schemas/eou.schema.yml` does not exist — cannot validate field completeness without it.
 
 ## Procedure
 
@@ -142,7 +131,7 @@ Check every field group is populated. Reject placeholder strings ("target artifa
 |---|---|---|
 | Standard EOU spec | `foundry/eous/{eou_id}.yml` | Used when `function` is in `{specify, validate, diagnose, promote, refactor, audit, propose, activate, implement, retire}`. |
 | Meta/generating EOU spec | `foundry/meta-eous/{eou_id}.yml` | Used when `function: generate`. Requires an additional `generation_envelope` section beyond the standard fields. |
-| Run trace | `foundry/runs/{eou_id}/{run_id}.yml` | Per `schemas/run-trace.schema.yml`. Records the candidate read, mode (CREATE vs REPAIR), open questions left as `TBD`, and the output path written. |
+| Run trace | `foundry/runs/{eou_id}/{run_id}.yml` | Per `${CLAUDE_PLUGIN_ROOT}/schemas/run-trace.schema.yml`. Records the candidate read, mode (CREATE vs REPAIR), open questions left as `TBD`, and the output path written. |
 
 Every produced spec MUST set `lifecycle_stage: draft`. No higher stage is permitted at this step — that requires audit evidence and human approval via $eou-promote + activate (separate skills).
 
@@ -151,7 +140,7 @@ Every produced spec MUST set `lifecycle_stage: draft`. No higher stage is permit
 - Do not set `lifecycle_stage` to `simulated`, `pilot`, `active`, or any promoted stage without explicit audit and human approval evidence in the file.
 - In REPAIR mode, do not change fields that already satisfy schema constraints and contain no placeholder text — only fill empty or placeholder-containing fields.
 - Generating EOUs (`function: generate`) require an additional `generation_envelope` section scoped to the specific outputs this EOU produces; do not copy a generic envelope from another EOU.
-- Do not add fields not present in `schemas/eou.schema.yml`.
+- Do not add fields not present in `${CLAUDE_PLUGIN_ROOT}/schemas/eou.schema.yml`.
 - Do not leave placeholder text in the output: "target artifact", "What this EOU is meant to do", "Perform bounded operation" are failures, not accepted defaults.
 - Stop and ask if the source candidate does not provide enough information to write a concrete `operating_hypothesis` — do not invent it.
 
@@ -164,3 +153,16 @@ Every produced spec MUST set `lifecycle_stage: draft`. No higher stage is permit
 **Related:** `$generate-eou-candidates` (upstream source); `$audit-candidate-eou-set` (upstream gate); `$eou-audit` (downstream consumer).
 
 **Pipeline:** `audit-candidate-eou-set (pass) → human review → eou-specify → eou-audit`
+
+## Examples
+
+<example>
+Context: A candidate has been accepted in audit-candidate-eou-set; owner wants to draft the formal spec.
+user: "$eou-specify foundry/self-evolution/candidate-sets/cs-generate-eou-candidates-20260520-1430.yml#audit-step-coverage"
+assistant: "I'll resolve the candidate id, draft a complete EOU spec at lifecycle_stage draft under foundry/eous/, and never set lifecycle_stage active (that requires approved ECP and human owner)."
+</example>
+<example>
+Context: User wants to REPAIR an existing partial spec.
+user: "$eou-specify foundry/eous/audit-step-coverage.yml --mode repair"
+assistant: "In REPAIR mode I leave fields that already satisfy schema constraints alone and only fill empty or placeholder-containing fields."
+</example>

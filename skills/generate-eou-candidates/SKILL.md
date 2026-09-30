@@ -1,17 +1,6 @@
 ---
 name: generate-eou-candidates
-description: |
-  Generate a minimal, ranked candidate EOU set from a messy workflow under Foundry V2 generation-envelope constraints. Candidates are proposal-only at lifecycle_stage candidate, with arguments_against and minimality results recorded per candidate; activation is forbidden at this stage.
-  <example>
-  Context: User has a workflow description and wants candidate EOUs to consider before specifying any.
-  user: "$generate-eou-candidates Compile-chapter workflow: fetch source, parse, render, validate, publish."
-  assistant: "I'll extract decision boundaries (not visible activity labels), test minimality per candidate (rule/validator/regression case alternatives), produce ≤ 7 candidates with arguments_against, and write a candidate-set artifact at foundry/self-evolution/candidate-sets/."
-  </example>
-  <example>
-  Context: User points the skill at an existing YAML workflow description.
-  user: "$generate-eou-candidates ./workflows/book-build.yml"
-  assistant: "I'll load the workflow, run registry-diff against existing EOUs to avoid duplicates, and emit candidates only where a rule/validator/checklist cannot serve the need."
-  </example>
+description: Generate a minimal, ranked candidate EOU set from a messy workflow under Foundry V2 generation-envelope constraints. Candidates are proposal-only at lifecycle_stage candidate, with arguments_against and minimality results recorded per candidate; activation is forbidden at this stage.
 argument-hint: WORKFLOW_DESCRIPTION_OR_FILE
 arguments:
   - workflow
@@ -35,9 +24,9 @@ Generate candidate EOUs from `$workflow`.
 
 1. `foundry/constitution.yml`
 2. `foundry/registry.yml`
-3. `foundry/failure-taxonomy.yml`
-4. `foundry/meta-eous/generate-eou-candidates.yml`
-5. `schemas/eou.schema.yml`
+3. `${CLAUDE_PLUGIN_ROOT}/engine/failure-taxonomy.yml` (plus the app's `foundry/overrides/failure-taxonomy.yml`, if present)
+4. `${CLAUDE_PLUGIN_ROOT}/engine/meta-eous/generate-eou-candidates.yml`
+5. `${CLAUDE_PLUGIN_ROOT}/schemas/eou.schema.yml`
 
 ## Stop conditions
 
@@ -113,7 +102,7 @@ Budget: **max 7 candidates**. Rank by operational value descending. Select the m
 
 ## Output
 
-Write to `foundry/self-evolution/candidate-sets/cs-generate-eou-candidates-{YYYYMMDD}-{hhmm}.yml` per `schemas/candidate-set.schema.yml` (ECP-0013):
+Write to `foundry/self-evolution/candidate-sets/cs-generate-eou-candidates-{YYYYMMDD}-{hhmm}.yml` per `${CLAUDE_PLUGIN_ROOT}/schemas/candidate-set.schema.yml` (ECP-0013):
 
 ```yaml
 id: cs-generate-eou-candidates-{YYYYMMDD}-{hhmm}
@@ -179,3 +168,16 @@ Record the run in `foundry/runs/{eou_id}/{run_id}.yml`. The `run_id` is `generat
 **Related:** `$audit-candidate-eou-set` (downstream consumer); `$eou-specify` (further downstream — consumes a single approved candidate from the audited set).
 
 **Pipeline:** `messy workflow → generate-eou-candidates → audit-candidate-eou-set → human review → eou-specify → eou-audit`
+
+## Examples
+
+<example>
+Context: User has a workflow description and wants candidate EOUs to consider before specifying any.
+user: "$generate-eou-candidates Compile-chapter workflow: fetch source, parse, render, validate, publish."
+assistant: "I'll extract decision boundaries (not visible activity labels), test minimality per candidate (rule/validator/regression case alternatives), produce ≤ 7 candidates with arguments_against, and write a candidate-set artifact at foundry/self-evolution/candidate-sets/."
+</example>
+<example>
+Context: User points the skill at an existing YAML workflow description.
+user: "$generate-eou-candidates ./workflows/book-build.yml"
+assistant: "I'll load the workflow, run registry-diff against existing EOUs to avoid duplicates, and emit candidates only where a rule/validator/checklist cannot serve the need."
+</example>

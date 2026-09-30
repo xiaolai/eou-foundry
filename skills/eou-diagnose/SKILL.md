@@ -1,17 +1,6 @@
 ---
 name: eou-diagnose
-description: |
-  Diagnose an EOU failure using the F-code taxonomy and recommend the smallest-blast-radius repair, producing either a diagnosis (path to $ecp-propose) or a no-change record.
-  <example>
-  Context: An incident has been filed; owner wants a structured diagnosis before deciding whether to open an ECP.
-  user: "$eou-diagnose foundry/incidents/inc-0042.yml"
-  assistant: "I'll classify the failure under one or more F-codes, rank repair options by blast radius, and emit either a diagnosis YAML (decision: change) or a no-change record under foundry/audits/incidents/."
-  </example>
-  <example>
-  Context: User wants to diagnose from an audit finding rather than a full incident.
-  user: "$eou-diagnose foundry/audits/eou-audits/eou-promote.audit.yml"
-  assistant: "I'll diagnose the audit's findings; if evidence is insufficient for a change, I'll write a no-change record explicitly rather than silently doing nothing."
-  </example>
+description: Diagnose an EOU failure using the F-code taxonomy and recommend the smallest-blast-radius repair, producing either a diagnosis (path to $ecp-propose) or a no-change record.
 argument-hint: INCIDENT_OR_AUDIT_PATH
 arguments:
   - target
@@ -31,16 +20,16 @@ Diagnose the failure described in `$target` and recommend the minimum repair pat
 
 ## Required reading
 
-1. `foundry/failure-taxonomy.yml` — F1–F12 class definitions and repair heuristics
+1. `${CLAUDE_PLUGIN_ROOT}/engine/failure-taxonomy.yml` (plus the app's `foundry/overrides/failure-taxonomy.yml`, if present) — F1–F12 class definitions and repair heuristics
 2. `foundry/constitution.yml` — invariants that constrain repair options
-3. `schemas/incident.schema.yml` — validate the input incident report against this schema if it is a structured YAML file
+3. `${CLAUDE_PLUGIN_ROOT}/schemas/incident.schema.yml` — validate the input incident report against this schema if it is a structured YAML file
 
 ## Stop conditions
 
 Halt and request clarification if:
 - `$target` does not identify an EOU ID and one cannot be inferred from the content.
 - The incident report contains no observable failure symptom — only a conclusion or label.
-- `foundry/failure-taxonomy.yml` does not exist — failure classification cannot proceed without it.
+- `${CLAUDE_PLUGIN_ROOT}/engine/failure-taxonomy.yml` does not exist — failure classification cannot proceed without it.
 
 ## Procedure
 
@@ -100,3 +89,16 @@ rationale:        # why that fix and not the next one up
 **Related:** `$eou-refactor` (sibling — also a path to ECP from audit findings, but produces structural options rather than F-code classification); `$generate-regression-cases` (sibling — converts incidents to durable test memory).
 
 **Pipeline:** `incident | audit failure → eou-diagnose → (change) ecp-propose | (no_change) no-change record`
+
+## Examples
+
+<example>
+Context: An incident has been filed; owner wants a structured diagnosis before deciding whether to open an ECP.
+user: "$eou-diagnose foundry/incidents/inc-0042.yml"
+assistant: "I'll classify the failure under one or more F-codes, rank repair options by blast radius, and emit either a diagnosis YAML (decision: change) or a no-change record under foundry/audits/incidents/."
+</example>
+<example>
+Context: User wants to diagnose from an audit finding rather than a full incident.
+user: "$eou-diagnose foundry/audits/eou-audits/eou-promote.audit.yml"
+assistant: "I'll diagnose the audit's findings; if evidence is insufficient for a change, I'll write a no-change record explicitly rather than silently doing nothing."
+</example>

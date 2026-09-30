@@ -1,17 +1,6 @@
 ---
 name: eou-promote
-description: |
-  Evaluate whether an EOU should be promoted, deprecated, or retired based on evidence, maturity model, audits, run traces, and owner approval. Produces a recommendation only — does not execute any lifecycle transition (that is the role of activate/retire execution, which requires human approval).
-  <example>
-  Context: An EOU has been at pilot stage for two weeks; owner wants to know if it qualifies for active promotion.
-  user: "$eou-promote eou-diagnose"
-  assistant: "I'll check evidence against the maturity-model gates (audit pass, named owner, regression coverage, trace presence) and write a lifecycle recommendation. If gates are not met, recommendation is hold/demote, not activate."
-  </example>
-  <example>
-  Context: User wants to evaluate retirement of an unused EOU.
-  user: "$eou-promote eou-old-validator"
-  assistant: "I'll evaluate retirement evidence (successor documented or owner decision recorded). I produce a recommendation, never the retirement itself."
-  </example>
+description: Evaluate whether an EOU should be promoted, deprecated, or retired based on evidence, maturity model, audits, run traces, and owner approval. Produces a recommendation only — does not execute any lifecycle transition (that is the role of activate/retire execution, which requires human approval).
 argument-hint: EOU_ID
 arguments:
   - eou_id
@@ -36,9 +25,9 @@ and retirement via `retire` after approving this recommendation.
 
 ## Required reading
 
-1. `foundry/maturity-model.yml` — promotion gate requirements per lifecycle stage
+1. `${CLAUDE_PLUGIN_ROOT}/engine/maturity-model.yml` (plus the app's `foundry/overrides/maturity-model.yml`, if present) — promotion gate requirements per lifecycle stage
 2. `foundry/registry.yml` — current registration status and lifecycle stage
-3. `foundry/governance.yml` — approval authority for lifecycle transitions
+3. `${CLAUDE_PLUGIN_ROOT}/engine/governance.yml` (plus the app's `foundry/overrides/governance.yml`, if present) — approval authority for lifecycle transitions
 
 ## Also read (to evaluate evidence)
 
@@ -65,7 +54,7 @@ and retirement via `retire` after approving this recommendation.
 Halt and report before proceeding if:
 - `$eou_id` does not resolve to a spec file in `foundry/eous/` or `foundry/meta-eous/`.
 - `$eou_id` is not present in `foundry/registry.yml`.
-- `foundry/maturity-model.yml` does not exist — gate requirements cannot be evaluated without it.
+- `${CLAUDE_PLUGIN_ROOT}/engine/maturity-model.yml` does not exist — gate requirements cannot be evaluated without it.
 - No target transition is specified and the current lifecycle stage has no obvious next step.
 
 ## Procedure
@@ -113,3 +102,16 @@ requires_human_approval: true  # always true for promote_to:active, retire
 **Related:** `$eou-audit` (upstream gate — audit pass is required input for promotion to active); the `activate` and `retire` execution functions (not skills, but governed verbs that consume this skill's recommendation after human approval).
 
 **Pipeline:** `eou-audit (pass) → eou-promote → human approval → activate | retire`
+
+## Examples
+
+<example>
+Context: An EOU has been at pilot stage for two weeks; owner wants to know if it qualifies for active promotion.
+user: "$eou-promote eou-diagnose"
+assistant: "I'll check evidence against the maturity-model gates (audit pass, named owner, regression coverage, trace presence) and write a lifecycle recommendation. If gates are not met, recommendation is hold/demote, not activate."
+</example>
+<example>
+Context: User wants to evaluate retirement of an unused EOU.
+user: "$eou-promote eou-old-validator"
+assistant: "I'll evaluate retirement evidence (successor documented or owner decision recorded). I produce a recommendation, never the retirement itself."
+</example>

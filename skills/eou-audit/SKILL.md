@@ -1,17 +1,6 @@
 ---
 name: eou-audit
-description: |
-  Audit an EOU spec — classification, authority, validators, failure modes, trace, blast radius, responsibility.
-  <example>
-  Context: Auditing an EOU before promoting it to active.
-  user: "$eou-audit eou-diagnose"
-  assistant: "Loading spec + governance + maturity model; report goes to foundry/audits/eou-audits/."
-  </example>
-  <example>
-  Context: Re-audit after applying an ECP.
-  user: "$eou-audit foundry/eous/audit-foundry.yml"
-  assistant: "Re-running. Rule 94 (executor != approver) is hard-checked first."
-  </example>
+description: Audit an EOU spec — classification, authority, validators, failure modes, trace, blast radius, responsibility.
 argument-hint: EOU_ID_OR_PATH
 arguments:
   - target
@@ -34,15 +23,15 @@ Audit an EOU spec at `$target`, or all specs in `foundry/eous/` and `foundry/met
 ## Required reading
 
 1. `foundry/constitution.yml`
-2. `foundry/governance.yml`
-3. `foundry/failure-taxonomy.yml`
-4. `schemas/eou.schema.yml`
+2. `${CLAUDE_PLUGIN_ROOT}/engine/governance.yml` (plus the app's `foundry/overrides/governance.yml`, if present)
+3. `${CLAUDE_PLUGIN_ROOT}/engine/failure-taxonomy.yml` (plus the app's `foundry/overrides/failure-taxonomy.yml`, if present)
+4. `${CLAUDE_PLUGIN_ROOT}/schemas/eou.schema.yml`
 5. Target EOU spec(s)
 
 ## Stop conditions
 
 Stop and record a `critical` finding before proceeding if:
-- `schemas/eou.schema.yml` does not exist — cannot validate spec completeness.
+- `${CLAUDE_PLUGIN_ROOT}/schemas/eou.schema.yml` does not exist — cannot validate spec completeness.
 - `$target` is provided but does not resolve to any spec file in `foundry/eous/` or `foundry/meta-eous/`.
 
 ## Procedure
@@ -50,7 +39,7 @@ Stop and record a `critical` finding before proceeding if:
 ### Step 1 — Deterministic validation
 
 ```bash
-python3 scripts/validate_foundry.py
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/validate_foundry.py"
 ```
 
 Record any schema errors as `critical` findings before proceeding.
@@ -118,7 +107,7 @@ Finding: absent escalation on high-stakes EOU → severity `high`.
 
 ### Step 9 — Value Operationalization Test (ECP-0017 / Rule 96)
 
-**Skip if no captured_workflow exists with complete `human_approval`, OR if the spec's `target_object` is in `rule_96_exempt_target_objects` (declared in `engine/governance.yml`).**
+**Skip if no captured_workflow exists with complete `human_approval`, OR if the spec's `target_object` is in `rule_96_exempt_target_objects` (declared in `${CLAUDE_PLUGIN_ROOT}/engine/governance.yml`).**
 
 Otherwise, verify that `success_criteria.must_pass` contains at least one entry whose text references at least one `domain_value.id` of priority ≤ 3 from the loaded captured_workflow.
 
@@ -170,3 +159,16 @@ When auditing the whole `foundry/` directory, write one file per EOU. Do not mer
 **Related:** `$eou-validate` (sibling — structural validation, deterministic); `$foundry-audit` (sibling — system-wide rather than per-EOU); `$audit-candidate-eou-set` (sibling — audits a set, not a spec).
 
 **Pipeline:** `eou-specify → eou-audit → eou-promote (if pass) | eou-diagnose (if fail)`
+
+## Examples
+
+<example>
+Context: Auditing an EOU before promoting it to active.
+user: "$eou-audit eou-diagnose"
+assistant: "Loading spec + governance + maturity model; report goes to foundry/audits/eou-audits/."
+</example>
+<example>
+Context: Re-audit after applying an ECP.
+user: "$eou-audit foundry/eous/audit-foundry.yml"
+assistant: "Re-running. Rule 94 (executor != approver) is hard-checked first."
+</example>

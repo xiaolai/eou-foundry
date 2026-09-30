@@ -1,17 +1,6 @@
 ---
 name: foundry-audit
-description: |
-  Audit the EOU Foundry as a whole — not individual EOUs, but the system: schema drift across rule/validator/skill/docs layers, self-approval risk, generation overreach, weakened validators, missing trace, orphan EOUs, stale active EOUs without ECP history.
-  <example>
-  Context: Owner wants a portfolio-level health check before a quarterly release.
-  user: "$foundry-audit"
-  assistant: "I'll audit the whole Foundry. Checks include schema/validator/skill consistency, no-self-approval enforcement across active EOUs, vocabulary drift in canonical functions, and lifecycle/evidence triangle compliance (trace gate, activation evidence, maturity claim vs evidence)."
-  </example>
-  <example>
-  Context: User wants to find which active EOUs have no run traces or no-trace justifications.
-  user: "$foundry-audit"
-  assistant: "Among other checks, I'll surface every EOU at lifecycle_stage active that fails the ECP-0014 trace gate. Report goes to foundry/audits/foundry-audits/."
-  </example>
+description: "Audit the EOU Foundry as a whole — not individual EOUs, but the system: schema drift across rule/validator/skill/docs layers, self-approval risk, generation overreach, weakened validators, missing trace, orphan EOUs, stale active EOUs without ECP history."
 allowed-tools:
   - Read
   - Write
@@ -26,17 +15,17 @@ Audit the whole Foundry. Read all governance files first, then execute each chec
 
 1. `foundry/constitution.yml` — top-level invariants
 2. `foundry/registry.yml` — current EOU registration and lifecycle stages
-3. `foundry/governance.yml` — approval authority and promotion rules
-4. `schemas/*.schema.yml` — all schema files (authority for valid field names and values)
+3. `${CLAUDE_PLUGIN_ROOT}/engine/governance.yml` (plus the app's `foundry/overrides/governance.yml`, if present) — approval authority and promotion rules
+4. `${CLAUDE_PLUGIN_ROOT}/schemas/*.schema.yml` — all schema files (authority for valid field names and values)
 5. `foundry/eous/*.yml` — all standard EOU specs
-6. `foundry/meta-eous/*.yml` — all meta/generating EOU specs
+6. `${CLAUDE_PLUGIN_ROOT}/engine/meta-eous/*.yml` — the engine's meta/generating EOU specs, plus any app-side `foundry/meta-eous/*.yml`
 7. `foundry/self-evolution/ecp/implemented/` — approved and implemented ECPs (for check 6)
 
 ## Stop conditions
 
 Stop and record a `critical` finding before checks if:
 - `foundry/constitution.yml` does not exist — the Foundry is unconfigured.
-- `schemas/eou.schema.yml` does not exist — schema drift cannot be checked.
+- `${CLAUDE_PLUGIN_ROOT}/schemas/eou.schema.yml` does not exist — schema drift cannot be checked.
 
 ## Check categories
 
@@ -53,7 +42,7 @@ For each EOU: verify `responsibility.executor` ≠ `responsibility.approver`. A 
 Every EOU in `registry.yml` with `lifecycle_stage: active` or `pilot` must have a corresponding spec file in `foundry/eous/` or `foundry/meta-eous/`. Every spec file at those stages must be registered. Flag orphan specs and unregistered active EOUs.
 
 ### 5. Schema drift
-Load each schema from `schemas/*.schema.yml`. For each active or pilot EOU spec, validate it against the schema. Flag missing required fields and type mismatches.
+Load each schema from `${CLAUDE_PLUGIN_ROOT}/schemas/*.schema.yml`. For each active or pilot EOU spec, validate it against the schema. Flag missing required fields and type mismatches.
 
 ### 6. ECP discipline
 Any EOU spec that changed `authority_level`, `blast_radius.forbidden_scope`, or removed a validator must have a corresponding approved ECP. Determine prior state from `versioning.changelog` entries in the spec. Check `foundry/self-evolution/ecp/implemented/` for the approved ECP. Flag spec changes with no matching implemented ECP.
@@ -62,7 +51,7 @@ Any EOU spec that changed `authority_level`, `blast_radius.forbidden_scope`, or 
 For each active EOU: at least one regression fixture must exist in `foundry/self-evolution/regression/cases/`. Flag EOUs with zero regression coverage.
 
 ### 8. Authority and blast radius
-For each EOU: `authority_level` must match `blast_radius.allowed_scope`. An EOU with `authority_level: write_candidate` or lower must not have `allowed_scope` containing any of: `foundry/constitution.yml`, `foundry/governance.yml`, `foundry/registry.yml`, `foundry/self-evolution/ecp/implemented/`, `schemas/`. Flag any mismatch between authority level and the governance files in the allowed scope.
+For each EOU: `authority_level` must match `blast_radius.allowed_scope`. An EOU with `authority_level: write_candidate` or lower must not have `allowed_scope` containing any of: `foundry/constitution.yml`, `${CLAUDE_PLUGIN_ROOT}/engine/governance.yml` (plus the app's `foundry/overrides/governance.yml`, if present), `foundry/registry.yml`, `foundry/self-evolution/ecp/implemented/`, `schemas/`. Flag any mismatch between authority level and the governance files in the allowed scope.
 
 ### 9. High-risk escalation
 For each EOU with `risk_level: high` or `critical`: `escalation.require_human_when` must be non-empty and `responsibility.approver` must be a named human role (not "Claude" or "script"). Flag violations.
@@ -109,3 +98,16 @@ summary:
 **Related:** `$eou-audit` (sibling — per-EOU); `$eou-validate` (sibling — structural-only); `$audit-candidate-eou-set` (sibling — candidate sets only).
 
 **Pipeline:** `release milestone | schema change → foundry-audit → (findings) eou-diagnose | eou-refactor | ecp-propose`
+
+## Examples
+
+<example>
+Context: Owner wants a portfolio-level health check before a quarterly release.
+user: "$foundry-audit"
+assistant: "I'll audit the whole Foundry. Checks include schema/validator/skill consistency, no-self-approval enforcement across active EOUs, vocabulary drift in canonical functions, and lifecycle/evidence triangle compliance (trace gate, activation evidence, maturity claim vs evidence)."
+</example>
+<example>
+Context: User wants to find which active EOUs have no run traces or no-trace justifications.
+user: "$foundry-audit"
+assistant: "Among other checks, I'll surface every EOU at lifecycle_stage active that fails the ECP-0014 trace gate. Report goes to foundry/audits/foundry-audits/."
+</example>

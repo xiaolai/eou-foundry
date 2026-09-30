@@ -31,20 +31,23 @@ Run `bash "${PLUGIN_ROOT}/scripts/init_app.sh" "$APP_NAME" "$DESCRIPTION" $([ "$
 
 - Refuses if `./<app-name>/` already exists.
 - Creates `./<app-name>/` and inside it:
-  - `foundry/` populated from `templates/` — constitution, governance,
-    registry (empty), maturity-model, failure-taxonomy, refactoring-patterns,
-    runtime-contract, meta-eous/, templates/eou-template, templates/generating-eou-template.
-  - `foundry/eous/`, `foundry/incidents/`, `foundry/audits/`,
-    `foundry/runs/`, `foundry/self-evolution/{ecp/{proposed,approved,implemented,rejected},regression/cases,upstream/proposed-to-plugin}/` empty.
-  - `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` minimal starters.
-  - `.claude/settings.json` minimal scaffold (no hooks).
+  - `foundry/constitution.yml` and `foundry/registry.yml` (empty), filled from
+    `templates/`. Nothing else is copied: governance,
+    the failure taxonomy, the maturity model, refactoring patterns, the
+    runtime contract and the meta-EOUs stay in `engine/`
+    and are inherited. An app shadows one by adding `foundry/overrides/<file>.yml`.
+  - Empty `foundry/eous/`, `foundry/incidents/`, `foundry/audits/no-trace/`,
+    `foundry/runs/`, `foundry/overrides/` and
+    `foundry/self-evolution/{ecp/{proposed,approved,implemented,rejected},regression/{cases,fixtures},upstream/{proposed-to-plugin,landed}}/`.
+  - `AGENTS.md`, plus `CLAUDE.md` and `GEMINI.md` that import it.
+  - `.claude/settings.json` and a `.claude/hooks/foundry_guard.py` hook that runs the validator on edited foundry files.
   - `.gitignore` with the standard AI-tool ignores.
   - `README.md` one-paragraph application overview.
 - Substitutes `{{APP_NAME}}` and `{{DESCRIPTION}}` placeholders in the
-  template files.
+  two template files.
 - Unless `--no-git`, runs `git init` and makes a single initial commit.
-- Runs `python3 "${PLUGIN_ROOT}/scripts/validate_foundry.py"`
-  against the new app to confirm the scaffold passes the schema check.
+- Runs `validate_foundry.py` against the new app to confirm the scaffold
+  passes the schema check.
 
 ## 4. Report
 

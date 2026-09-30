@@ -14,8 +14,8 @@ Auto-discover any `foundry/captured-workflows/cw-*.yml` with all four `human_app
 ## Required reading
 
 1. `foundry/constitution.yml`
-2. `foundry/governance.yml`
-3. `foundry/failure-taxonomy.yml`
+2. `engine/governance.yml` (plus the app's `foundry/overrides/governance.yml`, if present)
+3. `engine/failure-taxonomy.yml` (plus the app's `foundry/overrides/failure-taxonomy.yml`, if present)
 4. `schemas/eou.schema.yml`
 5. Target EOU spec(s)
 
