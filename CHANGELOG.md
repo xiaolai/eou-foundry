@@ -1,5 +1,14 @@
 # EOU Foundry Plugin Changelog
 
+## 0.8.4 — Skills read engine files from the plugin
+
+Patch release.
+
+- Skills pointed at `foundry/governance.yml`, `foundry/failure-taxonomy.yml`, `foundry/maturity-model.yml`, `foundry/refactoring-patterns.yml` and two meta-EOU specs inside the user's app. `init_app.sh` has not copied those files into apps since they became engine-inherited, so the reads failed and several stop conditions fired in every scaffolded app. Skills now read them from `${CLAUDE_PLUGIN_ROOT}/engine/`, plus the app's `foundry/overrides/<file>.yml` when present. The Codex skills get the same fix with plugin-relative paths.
+- Schema, engine and validator paths in skills use `${CLAUDE_PLUGIN_ROOT}`, so they resolve from any working directory.
+- `/eou-foundry:init` describes what `init_app.sh` really creates.
+- The `<example>` blocks moved from skill descriptions into each skill's body, cutting the plugin's always-on listing cost by about 3,700 tokens.
+
 ## 0.8.0 — Agentic judgment: domain_values become load-bearing at runtime (ECPs 0018, 0019, 0020)
 
 Minor release. Stage 0 (v0.7.0) made the per-app `domain_values` layer real and statically consumed (Rule 96). v0.8.0 makes it operationally enforced at runtime — EOUs with `classification.judgment_authorized:true` may invoke domain_values to resolve contested cases during execution, and a new fourth audit layer (`$audit-judgment`) checks invocation discipline including counterfactual-swap audit. The agentic-judgment package was previously documented as deferred in `dev-docs/07-agentic-judgment-proposal.md`; v0.8.0 implements it.
