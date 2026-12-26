@@ -38,9 +38,12 @@ Engine-default fields (`purpose`, `optimize_for`, `do_not_optimize_for_alone`,
 `invariants`, `forbidden`, `generation_invariants`, `change_rules`) need not be
 restated. The validator merges engine defaults first, then this file on top.
 
-A pre-v0.5.0-style constitution that lists all 7 engine-default fields locally
-still validates (legacy support); it is the app author's responsibility to keep
-those local entries consistent with engine defaults until migration.
+Legacy constitutions without an inherits_from declaration also receive
+engine defaults. Removing the declaration cannot remove mandatory constraints.
+
+Mandatory engine change_rules entries cannot be replaced at application level.
+Additional non-conflicting requirements may be declared under separate keys.
+Changes to mandatory engine rules require the upstream constitutional ECP process.
 
 ## What counts as a constitutional change
 

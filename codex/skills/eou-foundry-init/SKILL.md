@@ -19,11 +19,13 @@ Optional inputs:
 
 Validate the slug. Reject names containing `/`, `\`, `..`, a leading `.`, or any character outside `[a-z0-9-]`. Refuse to overwrite an existing directory.
 
+Obtain the responsible human owner's name from the user. If it was not supplied, ask before scaffolding. Do not infer an identity or use a role label. Store the confirmed name in OWNER.
+
 ## 2. Run init script
 
 > `${PLUGIN_ROOT}` is the Codex runtime env var for the plugin root. The Claude Code equivalent is `${CLAUDE_PLUGIN_ROOT}`. Both resolve to the same directory — the name differs by runtime.
 
-Run `bash "${PLUGIN_ROOT}/scripts/init_app.sh" "$APP_NAME" "$DESCRIPTION" $([ "$NO_GIT" = "1" ] && echo "--no-git")` and let the script handle the existence check and scaffolding atomically. Report what it produced.
+Run `bash "${PLUGIN_ROOT}/scripts/init_app.sh" "$APP_NAME" "$DESCRIPTION" --owner "$OWNER" $([ "${NO_GIT:-0}" = "1" ] && echo "--no-git")` and let the script handle the existence check and scaffolding. Report what it produced.
 
 ## 3. What the script does (for reference)
 
@@ -45,9 +47,9 @@ Run `bash "${PLUGIN_ROOT}/scripts/init_app.sh" "$APP_NAME" "$DESCRIPTION" $([ "$
   - `README.md` one-paragraph application overview.
 - Substitutes `{{APP_NAME}}` and `{{DESCRIPTION}}` placeholders in the
   two template files.
-- Unless `--no-git`, runs `git init` and makes a single initial commit.
-- Runs `validate_foundry.py` against the new app to confirm the scaffold
-  passes the schema check.
+- Records the confirmed human owner in `application.owner`.
+- Runs `validate_foundry.py` before initializing Git.
+- Unless `--no-git`, creates a Git repository and initial commit after successful validation.
 
 ## 4. Report
 
@@ -72,7 +74,7 @@ Next steps:
 
 - Do not create an app directory interactively — require the slug as input before proceeding.
 - Do not overwrite an existing directory — delegate the check to `init_app.sh` and report the exit code 2 error.
-- Do not run `git init` or `validate_foundry.py` manually — the script handles both atomically.
+- Do not run `git init` or `validate_foundry.py` manually — the script handles both.
 - Do not modify template files or the plugin's own foundry during initialization.
 - Do not proceed past Step 2 if the slug fails validation — report the error immediately.
 
@@ -80,6 +82,6 @@ Next steps:
 
 If `init_app.sh` fails:
 - Exit code 2 (existing directory): report "Directory `<app-name>/` already exists; refusing to overwrite. Pick a different name or move it aside."
-- Exit code 3 (invalid slug): report "Invalid app name. Use lowercase alphanumeric + hyphen only."
+- Exit code 3 (invalid arguments): report the script diagnostic and request corrected input.
 - Exit code 4 (validate_foundry failed): show the validator output, then say "Scaffold completed but validation found issues. Inspect `<app-name>/foundry/` and fix before continuing."
 - Any other non-zero: show the script's stderr verbatim.

@@ -511,8 +511,8 @@ def _merge_constitution(engine_defaults: dict, app_local: dict) -> tuple[dict, l
       - List fields (invariants, forbidden, generation_invariants): if local
         re-declares, it must contain every engine entry. Final value is the
         union of engine + local + *_additional.
-      - change_rules (dict): if local declares, it must contain every engine
-        key with values at least as restrictive (substring match) as engine.
+      - Change rules: engine entries cannot be replaced by applications.
+        Applications may add new non-empty rules.
       - purpose (string): if local declares, it cannot be empty.
     """
     problems: list[str] = []
@@ -568,34 +568,31 @@ def _merge_constitution(engine_defaults: dict, app_local: dict) -> tuple[dict, l
                         seen.add(item)
             merged[field] = union
 
-    # change_rules: dict; local may add or strengthen entries, never drop or
-    # silently replace. Each engine key must be present in the merged result
-    # with engine wording (or a strengthened wording the validator can verify
-    # — for 0.5.1 we require engine wording to be a substring of the merged
-    # value).
+    # Engine change rules are immutable at application level.
+    # Applications may add rules, but cannot replace mandatory rules.
     engine_rules = engine_defaults.get("change_rules") or {}
-    local_rules = app_local.get("change_rules") or {}
-    if isinstance(engine_rules, dict):
-        merged_rules: dict = dict(engine_rules)
-        if isinstance(local_rules, dict):
-            for k, v in local_rules.items():
-                if k in engine_rules:
-                    engine_v = str(engine_rules[k])
-                    local_v = str(v)
-                    if engine_v.strip() not in local_v:
-                        problems.append(
-                            f"constitution: cannot weaken engine `change_rules.{k}` "
-                            f"— engine wording must remain a substring of any local override"
-                        )
-                merged_rules[k] = v
-        # Missing engine keys in a fully-replaced local dict is also weakening.
-        if isinstance(local_rules, dict) and local_rules:
-            for k in engine_rules:
-                if k not in merged_rules:
+    local_rules = app_local.get("change_rules", {})
+    merged_rules = dict(engine_rules)
+
+    if not isinstance(local_rules, dict):
+        problems.append("constitution: change_rules must be a mapping")
+    else:
+        for k, v in local_rules.items():
+            if k in engine_rules:
+                if v != engine_rules[k]:
                     problems.append(
-                        f"constitution: cannot drop engine `change_rules.{k}`"
+                        f"constitution: cannot weaken engine `change_rules.{k}` "
+                        "— mandatory engine rule cannot be replaced"
                     )
-        merged["change_rules"] = merged_rules
+            elif not isinstance(v, str) or not v.strip():
+                problems.append(
+                    f"constitution: additional change_rules.{k} "
+                    "must be a non-empty string"
+                )
+            else:
+                merged_rules[k] = v
+
+    merged["change_rules"] = merged_rules
 
     return merged, problems
 
@@ -609,7 +606,19 @@ def load_constitution(root: Path, plugin_root: Path) -> tuple[Path, dict | None,
         return path, None, [f"{path}: top-level YAML must be a mapping"]
 
     if "inherits_from" not in local:
-        return path, local, []
+        # Legacy standalone constitutions must retain engine constraints.
+        defaults_path = plugin_root / "engine" / "constitution-defaults.yml"
+        if not defaults_path.exists():
+            return path, None, [
+                f"{defaults_path}: engine defaults required for legacy constitution"
+            ]
+        defaults = load_yaml(defaults_path)
+        if not isinstance(defaults, dict):
+            return path, None, [f"{defaults_path}: must be a mapping"]
+        merged, problems = _merge_constitution(defaults, local)
+        if "application" in local:
+            merged["application"] = local["application"]
+        return path, merged, problems
 
     # Enforce the inherits_from version constraint against the installed
     # plugin's version (per ECP-0005).
@@ -1644,17 +1653,23 @@ def validate_overrides(root: Path, plugin_root: Path) -> tuple[list[str], list[s
         if not isinstance(override_data, dict) or not isinstance(engine_data, dict):
             problems.append(f"{path}: both override and engine canonical must be mappings")
             continue
-        dropped = [k for k in engine_data if k not in override_data]
-        if dropped:
-            # An override that omits engine keys is not weakening — the merge
-            # treats missing override keys as "inherit engine value." But an
-            # override that DECLARES a key with empty/null value IS weakening.
-            for k in engine_data:
-                if k in override_data and empty(override_data[k]) and not empty(engine_data[k]):
-                    problems.append(
-                        f"{path}: override drops engine key `{k}` (set empty); "
-                        f"omit the key to inherit, or set a non-empty value to strengthen"
-                    )
+        # An override that omits engine keys is not weakening — the merge
+        # treats missing override keys as "inherit engine value." But an
+        # override that DECLARES a key with empty/null value IS weakening.
+        for k in engine_data:
+            if (k in override_data
+                    and (empty(override_data[k])
+                         or override_data[k] == []
+                         or (isinstance(override_data[k], str)
+                             and not override_data[k].strip()))
+                    and not (empty(engine_data[k])
+                             or engine_data[k] == []
+                             or (isinstance(engine_data[k], str)
+                                 and not engine_data[k].strip()))):
+                problems.append(
+                    f"{path}: override drops engine key `{k}` (set empty); "
+                    f"omit the key to inherit, or set a non-empty value to strengthen"
+                )
         warnings.append(
             f"overrides applied: foundry/overrides/{path.name} merges over "
             f"plugin engine/{path.name}"

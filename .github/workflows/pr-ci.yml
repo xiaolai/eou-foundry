@@ -78,6 +78,13 @@ jobs:
             fi
           done
 
+
+      - name: Governance regression tests
+        env:
+          EOU_FOUNDRY_PLUGIN_PATH: ${{ github.workspace }}
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python3 tests/test_governance_regressions.py
+
   auto-merge:
     name: Auto-merge (xiaolai)
     runs-on: ubuntu-latest

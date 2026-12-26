@@ -3,7 +3,7 @@
 # Invoked by /eou-foundry:init. Idempotent in the "refuse to clobber" sense.
 #
 # Usage:
-#   init_app.sh <app-name> [<description>] [--no-git]
+#   init_app.sh <app-name> [<description>] --owner <name> [--no-git]
 #   init_app.sh --status <app-name>
 #
 # As of plugin v0.5.0, the scaffolded app does NOT include local copies of
@@ -35,13 +35,52 @@ fi
 
 # --- normal init ------------------------------------------------------------
 APP_NAME="${1:?app name required}"
-DESCRIPTION="${2:-$APP_NAME}"
+shift
+DESCRIPTION="$APP_NAME"
+OWNER=""
+OWNER_SEEN=0
 NO_GIT=0
-for arg in "${@:3}"; do
-  case "$arg" in
-    --no-git) NO_GIT=1 ;;
+
+if [ "$#" -gt 0 ] && [[ "$1" != --* ]]; then
+  DESCRIPTION="$1"
+  shift
+fi
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --no-git)
+      NO_GIT=1
+      shift
+      ;;
+    --owner)
+      if [ "$#" -lt 2 ] || [[ "$2" == --* ]] || [ "$OWNER_SEEN" -eq 1 ]; then
+        err "invalid or duplicate --owner"
+        exit 3
+      fi
+      OWNER="$2"
+      OWNER_SEEN=1
+      shift 2
+      ;;
+    *)
+      err "unknown argument: $1"
+      exit 3
+      ;;
   esac
 done
+
+if ! python3 - "$PLUGIN_DIR" "$OWNER" <<'OWNER_CHECK'
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(sys.argv[1]) / "scripts"))
+from validate_foundry import is_todo, is_role_label
+
+owner = sys.argv[2].strip()
+sys.exit(1 if not owner or is_todo(owner) or is_role_label(owner) else 0)
+OWNER_CHECK
+then
+  err "a named human owner is required (--owner)"
+  exit 3
+fi
 
 # Validate slug
 if ! printf '%s' "$APP_NAME" | grep -qE '^[a-z0-9][a-z0-9-]*$'; then
@@ -64,11 +103,38 @@ mkdir -p "$APP_NAME"/{foundry/{eous,incidents,audits/no-trace,runs,overrides},.c
 # Copy instance starters with placeholder substitution.
 # Only constitution and registry are scaffolded as files; governance is
 # engine-default and inherited, not copied.
-for f in constitution registry; do
-  sed -e "s|{{APP_NAME}}|${APP_NAME}|g" \
-      -e "s|{{DESCRIPTION}}|${DESCRIPTION}|g" \
-      "$TEMPLATES/${f}.yml.template" > "$APP_NAME/foundry/${f}.yml"
-done
+python3 - "$TEMPLATES" "$APP_NAME" "$DESCRIPTION" "$OWNER" <<'RENDER_YAML'
+import sys
+import yaml
+from pathlib import Path
+
+templates = Path(sys.argv[1])
+app, description, owner = sys.argv[2:]
+
+for name in ("constitution", "registry"):
+    source = (templates / f"{name}.yml.template").read_text()
+    data = yaml.safe_load(source)
+
+    def substitute(value):
+        if isinstance(value, str):
+            return value.replace("{{APP_NAME}}", app).replace(
+                "{{DESCRIPTION}}", description
+            )
+        if isinstance(value, list):
+            return [substitute(x) for x in value]
+        if isinstance(value, dict):
+            return {k: substitute(v) for k, v in value.items()}
+        return value
+
+    data = substitute(data)
+    if name == "constitution":
+        data["application"]["owner"] = owner.strip()
+
+    target = Path(app) / "foundry" / f"{name}.yml"
+    target.write_text(yaml.safe_dump(
+        data, sort_keys=False, allow_unicode=True
+    ))
+RENDER_YAML
 
 # Keep empty dirs alive in git
 touch "$APP_NAME/foundry/eous/.gitkeep"
@@ -244,6 +310,15 @@ EOF
 
 ok "scaffolded $APP_NAME/"
 
+# --- validate ---
+echo
+printf '── validate_foundry.py against new scaffold ──\n'
+if ! ( cd "$APP_NAME" && python3 "$PLUGIN_DIR/scripts/validate_foundry.py" ); then
+  err "validate_foundry.py failed on fresh scaffold — this is a plugin bug, please report"
+  exit 4
+fi
+
+
 # --- git ---
 if [ "$NO_GIT" = "0" ]; then
   plugin_version="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$PLUGIN_DIR/.claude-plugin/plugin.json")"
@@ -260,13 +335,6 @@ else
   skip "git init skipped (--no-git)"
 fi
 
-# --- validate ---
-echo
-printf '── validate_foundry.py against new scaffold ──\n'
-if ! ( cd "$APP_NAME" && python3 "$PLUGIN_DIR/scripts/validate_foundry.py" ); then
-  err "validate_foundry.py failed on fresh scaffold — this is a plugin bug, please report"
-  exit 4
-fi
 
 echo
 ok "$APP_NAME/ is ready"
