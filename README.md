@@ -206,3 +206,23 @@ approve its own changes.
 ## License
 
 ISC. See `LICENSE`.
+
+### Application initialization and governance compatibility
+
+Initialize with an explicit named human owner:
+
+    bash scripts/init_app.sh my-app "Description" --owner "Owner name" --no-git
+
+Omit --no-git to create a local Git repository after validation.
+
+Mandatory engine change rules cannot be replaced by application rules.
+Applications may add non-conflicting requirements. Legacy constitutions
+without inherits_from still receive mandatory engine constraints.
+Explicit empty engine overrides are rejected; omitted keys inherit.
+
+Run the governance regression suite:
+
+    python3 tests/test_governance_regressions.py
+
+Foundry validation is application governance, not an operating-system
+permission boundary or proof of authentic human authorization.
